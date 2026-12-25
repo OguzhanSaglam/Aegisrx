@@ -27,7 +27,7 @@
     "@playwright/test": "^1.55.0",
     "@types/node": "^22.0.0",
     "@types/pg": "^8.11.0",
-    "typescript": "^5.9.0"
+    "typescript": "^7.1.2"
   },
   "description": "Self-hosted platform that improves code through isolated, measured experiments",
   "repository": {
