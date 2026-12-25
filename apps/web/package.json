@@ -10,7 +10,7 @@
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.2.0",
     "@fontsource-variable/mona-sans": "^5.3.1",
-    "lucide-react": "^0.540.0",
+    "lucide-react": "^1.95.0",
     "next": "^16.0.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
