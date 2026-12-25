@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+/*
+ * Two surfaces with one meaning each.
+ * Graphite: what the system did and measured.
+ * Sheet (.sheet): anything that asks a person to decide or write.
+ */
+@theme {
+  --color-bg: #1a1c20;
+  --color-surface: #22252a;
+  --color-raised: #2c3036;
+  --color-line: #3a3f46;
+  --color-ink: #edeff1;
+  --color-dim: #a3a9b2;
+  --color-accent: #b4a5ff; /* the candidate under test, nothing else */
+  --color-parent: #7cc3d4;
+  --color-control: #8f96a1;
+  --color-ok: #82d0a2;
+  --color-warn: #e9b968;
+  --color-bad: #f28f8a;
+  --font-sans: "Mona Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --radius-control: 3px;
+}
+
+@layer base {
+  html { color-scheme: dark; background: var(--color-bg); }
+  body { @apply font-sans text-[15px] leading-normal text-ink antialiased; font-variant-numeric: tabular-nums; }
+  * { @apply border-line; }
+  :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+  ::selection { background: var(--color-accent); color: #1a1c20; }
+  button, summary, select, label:has(input[type="checkbox"]) { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { @apply text-[2rem] leading-[1.1] tracking-[-0.02em]; font-weight: 560; font-stretch: 114%; }
+  h2 { @apply text-lg leading-snug tracking-[-0.005em]; font-weight: 580; font-stretch: 108%; }
+  h3 { font-weight: 600; }
+  code { @apply font-mono text-[0.86em]; }
+  input[type="checkbox"] { accent-color: var(--color-ink); @apply size-4 shrink-0; }
+  table { font-stretch: 92%; }
+}
+
+@layer components {
+  .sheet {
+    color-scheme: light;
+    --color-bg: #f7f8f9;
+    --color-surface: #e7eaed;
+    --color-raised: #dadee3;
+    --color-line: #bcc3cb;
+    --color-ink: #1a1c20;
+    --color-dim: #535b66;
+    --color-accent: #5640cf;
+    --color-parent: #1f6f82;
+    --color-control: #6a727d;
+    --color-ok: #17693f;
+    --color-warn: #7d5200;
+    --color-bad: #a92b2a;
+    background: var(--color-surface);
+    color: var(--color-ink);
+  }
+  .field { @apply w-full rounded-(--radius-control) border bg-bg px-3 py-2 text-ink placeholder:text-dim; border-color: color-mix(in srgb, var(--color-dim) 65%, transparent); }
+  .field:focus { border-color: var(--color-ink); outline: 1px solid var(--color-ink); }
+  .link { @apply underline decoration-dim/60 underline-offset-[3px] hover:decoration-current; }
+  .narrow { font-stretch: 86%; }
+  .figure { font-weight: 480; font-stretch: 116%; letter-spacing: -0.025em; }
+  .th { @apply py-2 pr-6 text-left text-[13px] font-normal text-dim whitespace-nowrap; }
+  .td { @apply py-2.5 pr-6 align-baseline whitespace-nowrap; }
+  .running { animation: running 1.4s ease-in-out infinite alternate; }
+}
+
+@keyframes running { from { opacity: 1; } to { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation: none !important; transition: none !important; }
+}

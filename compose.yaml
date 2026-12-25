@@ -1,0 +1,74 @@
+name: aegis-rx
+
+x-env: &env
+  NODE_ENV: production
+  DATABASE_URL: postgresql://aegis:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/aegis
+  APP_URL: ${APP_URL:-http://localhost:3000}
+  VAR_DIR: /data
+  ARTIFACT_STORAGE_PATH: /data/artifacts
+  WORKER_IMAGE: ${WORKER_IMAGE:-aegis-worker:dev}
+  MAX_MISSION_RUNTIME_SECONDS: ${MAX_MISSION_RUNTIME_SECONDS:-86400}
+  MAX_RUN_MEMORY_MB: ${MAX_RUN_MEMORY_MB:-8192}
+  MAX_RUN_SCRATCH_MB: ${MAX_RUN_SCRATCH_MB:-20480}
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging: { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
+services:
+  db:
+    <<: *service
+    image: postgres:16
+    environment: { POSTGRES_USER: aegis, POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}", POSTGRES_DB: aegis }
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U aegis"], interval: 3s, timeout: 3s, retries: 20 }
+
+  setup:
+    image: aegis-rx-api
+    build: { context: ., target: api }
+    environment: { <<: *env, ADMIN_EMAIL: "${ADMIN_EMAIL:-admin@example.com}", ADMIN_PASSWORD: "${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}" }
+    command: ["node", "scripts/setup.ts"]
+    depends_on: { db: { condition: service_healthy } }
+
+  worker-image:
+    image: ${WORKER_IMAGE:-aegis-worker:dev}
+    build: ./worker-image
+    command: ["true"]
+    network_mode: none
+
+  api:
+    <<: *service
+    image: aegis-rx-api
+    environment: { <<: *env, API_HOST: 0.0.0.0, METRICS_TOKEN: "${METRICS_TOKEN:-}" }
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    volumes: ["data:/data:ro"]
+    ports: ["127.0.0.1:4000:4000"]
+    depends_on: { setup: { condition: service_completed_successfully }, worker: { condition: service_started } }
+
+  # Trusted dispatcher. It holds the Docker socket; the sandboxes it starts never do.
+  # Model and repository keys go into worker.env, which no other service reads.
+  worker:
+    <<: *service
+    image: aegis-rx-worker
+    build: { context: ., target: worker }
+    env_file: [{ path: worker.env, required: false }]
+    environment: { <<: *env, RUNS_VOLUME: aegis-rx_runs, WORKER_CONCURRENCY: "${WORKER_CONCURRENCY:-2}", REPO_IMPORT_ROOT: /import }
+    volumes: ["data:/data", "runs:/data/runs", "./import:/import:ro", "/var/run/docker.sock:/var/run/docker.sock"]
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    stop_grace_period: 20s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+      worker-image: { condition: service_completed_successfully }
+
+  web:
+    <<: *service
+    image: aegis-rx-web
+    build: { context: ., target: web }
+    cap_drop: [ALL]
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { api: { condition: service_healthy } }
+
+volumes: { db: {}, data: {}, runs: {} }

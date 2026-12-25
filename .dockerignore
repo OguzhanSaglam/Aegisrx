@@ -1,0 +1,14 @@
+.git
+.github
+**/node_modules
+**/.next
+var
+backups
+import
+.env
+.env.*
+tests
+docs
+test-results
+playwright-report
+worker.env

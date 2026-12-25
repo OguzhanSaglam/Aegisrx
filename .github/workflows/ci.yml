@@ -1,0 +1,71 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request: {}
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: aegis, POSTGRES_PASSWORD: aegis_dev_only, POSTGRES_DB: aegis }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U aegis" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql://aegis:aegis_dev_only@localhost:5432/aegis
+      TEST_DATABASE_URL: postgresql://aegis:aegis_dev_only@localhost:5432/aegis_test
+      ADMIN_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run typecheck
+      - run: npm test
+      - run: docker build -t aegis-worker:dev worker-image
+      - run: psql "$DATABASE_URL" -c 'CREATE DATABASE aegis_test'
+      - run: npm run test:integration
+      - name: OpenAPI document is current
+        run: npm run openapi && git diff --exit-code docs/openapi.json
+      - run: npm run build && npm run setup
+      - run: npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: |
+          npm run api > api.log 2>&1 &
+          npm run worker > worker.log 2>&1 &
+          npm run web > web.log 2>&1 &
+          timeout 60 sh -c 'until curl -sf localhost:3000/api/v1/health; do sleep 1; done'
+          npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: test-output, path: "*.log\ntest-results" }
+
+  compose:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env: { ADMIN_PASSWORD: ci-only-password }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: printf 'POSTGRES_PASSWORD=ci-only-database\nADMIN_PASSWORD=ci-only-password\n' > .env
+      - run: docker compose up --build -d
+      - name: Guided example through the installed system
+        run: node tests/smoke.ts
+      - name: Backup and restore
+        run: |
+          scripts/backup.sh backups/ci
+          count() { docker compose exec -T db psql -U aegis -Atc 'SELECT count(*) FROM events'; }
+          before=$(count)
+          docker compose exec -T db psql -U aegis -c 'CREATE TABLE added_later (id int); DROP TABLE sessions'
+          scripts/restore.sh backups/ci --yes
+          test "$before" = "$(count)"
+          timeout 90 sh -c 'until curl -sf localhost:3000/api/v1/health; do sleep 2; done'
+          docker compose exec -T db psql -U aegis -Atc 'SELECT count(*) FROM sessions'
+      - if: failure()
+        run: docker compose ps -a; docker compose logs --tail 200

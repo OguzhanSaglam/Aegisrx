@@ -1,0 +1,16 @@
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+var/
+backups/
+import/*
+!import/.gitkeep
+test-results/
+playwright-report/
+.DS_Store
+*.log
+worker.env

@@ -1,0 +1,37 @@
+{
+  "name": "aegis-rx",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "openapi": "node scripts/openapi.ts",
+    "api": "node apps/api/src/main.ts",
+    "worker": "node apps/worker/src/main.ts",
+    "web": "npm run start -w @aegis/web",
+    "build": "npm run build -w @aegis/web",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p apps/web/tsconfig.json",
+    "test": "node --test 'tests/unit/*.test.ts'",
+    "test:integration": "node --test --test-concurrency=1 'tests/integration/*.test.ts'",
+    "test:e2e": "playwright test",
+    "setup": "node scripts/setup.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55.0",
+    "@types/node": "^22.0.0",
+    "@types/pg": "^8.11.0",
+    "typescript": "^5.9.0"
+  },
+  "description": "Self-hosted platform that improves code through isolated, measured experiments",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OguzhanSaglam/Aegisrx.git"
+  }
+}
