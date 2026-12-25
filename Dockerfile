@@ -1,4 +1,4 @@
-FROM node:22-bookworm-slim AS base
+FROM node:26-bookworm-slim AS base
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 COPY package.json package-lock.json ./
@@ -37,7 +37,7 @@ COPY apps/web apps/web
 ENV BUILD_STANDALONE=1 API_URL=http://api:4000 NEXT_TELEMETRY_DISABLED=1
 RUN npm run build -w @aegis/web
 
-FROM node:22-bookworm-slim AS web
+FROM node:26-bookworm-slim AS web
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=web-build --chown=node:node /app/apps/web/.next/standalone ./
