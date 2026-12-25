@@ -21,7 +21,7 @@ jobs:
       ADMIN_PASSWORD: ci-only-password
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm audit --omit=dev --audit-level=high
@@ -51,7 +51,7 @@ jobs:
     env: { ADMIN_PASSWORD: ci-only-password }
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: printf 'POSTGRES_PASSWORD=ci-only-database\nADMIN_PASSWORD=ci-only-password\n' > .env
       - run: docker compose up --build -d
